@@ -1,0 +1,4 @@
+GAME={{ machine_name }}
+{% set files = [machine_name, 'analytics', 'bases', 'changelog', 'pokes'] %}SRCFILES=$(echo {{ machine_name }}.skool {{ "{" + files|join(",") + "}" }}.ref {dark,wide}.css)
+SKOOL2BINOPTS="-i {{ start_addr }}"
+WAVCONVERT=""

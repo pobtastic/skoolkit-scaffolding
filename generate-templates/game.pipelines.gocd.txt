@@ -1,0 +1,169 @@
+format_version: 3
+pipelines:
+  {{ machine_name }}-skoolkit-site:
+    group: disassemblies
+    label_template: ${COUNT}
+    lock_behavior: none
+    display_order: -1
+    materials:
+      git:
+        git: git@github.com:pobtastic/disassemblies.git
+        shallow_clone: false
+        auto_update: true
+        branch: main
+        whitelist:
+          - {{ machine_name }}.pipelines.gocd.yaml
+          - {{ machine_name }}/*
+    stages:
+    - build-public:
+        fetch_materials: true
+        keep_artifacts: false
+        clean_workspace: false
+        approval:
+          type: success
+          allow_only_on_success: false
+        jobs:
+          build-site:
+            timeout: 0
+            tabs:
+              Preview: {{ machine_name }}/index.html
+            elastic_profile_id: "gocd-elastic-agent-skoolkit"
+            tasks:
+            - exec:
+                working_directory: "{{ machine_name }}"
+                arguments:
+                - -c
+                - 'rm -rf build'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "{{ machine_name }}"
+                arguments:
+                - -c
+                - 'THEMES="dark wide" HTML_OPTS="-toOa" make html'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "{{ machine_name }}"
+                arguments:
+                - -c
+                - 'rsync -av build/html/ /home/skoolkit'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "{{ machine_name }}"
+                arguments:
+                - -c
+                - 'curl -X BAN https://skoolkit.arcadegeek.co.uk/{{ machine_name }}'
+                command: /bin/bash
+                run_if: passed
+            artifacts:
+            - build:
+                id: {{ machine_name }}
+                source: "{{ machine_name }}/build/html/"
+                destination: ""
+    - push-repo:
+        fetch_materials: true
+        keep_artifacts: false
+        clean_workspace: true
+        approval:
+          type: manual
+          allow_only_on_success: false
+        jobs:
+          push-repo:
+            timeout: 0
+            tasks:
+            - exec:
+                arguments:
+                - -c
+                - 'git clone --branch #{BRANCH_MAIN} git@github.com:pobtastic/{{ machine_name }}.git repo'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                arguments:
+                - -c
+                - 'cp -a {{ machine_name }}/. repo'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "repo"
+                arguments:
+                - -c
+                - 'git add . && git st'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "repo"
+                arguments:
+                - -c
+                - 'git ci -m"Updates `echo $(date +%d%m%Y)`."'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "repo"
+                arguments:
+                - -c
+                - 'git push origin #{BRANCH_MAIN}'
+                command: /bin/bash
+                run_if: passed
+    - push-ghpages:
+        fetch_materials: false
+        keep_artifacts: false
+        clean_workspace: true
+        approval:
+          type: manual
+          allow_only_on_success: false
+        jobs:
+          push-ghpages:
+            timeout: 0
+            tasks:
+            - exec:
+                arguments:
+                - -c
+                - 'git clone --branch #{BRANCH_GH_PAGES} git@github.com:pobtastic/{{ machine_name }}.git gh-pages'
+                command: /bin/bash
+                run_if: passed
+            - fetch:
+                artifact_id: {{ machine_name }}
+                pipeline: {{ machine_name }}-skoolkit-site
+                stage: build-public
+                job: build-site
+                source: "{{ machine_name }}"
+                destination: ""
+            - exec:
+                arguments:
+                - -c
+                - 'cp -a {{ machine_name }}/. gh-pages'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "gh-pages"
+                arguments:
+                - -c
+                - 'rm -rf build'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "gh-pages"
+                arguments:
+                - -c
+                - 'git add . && git st'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "gh-pages"
+                arguments:
+                - -c
+                - 'git ci -m"Updates `echo $(date +%d%m%Y)`."'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "gh-pages"
+                arguments:
+                - -c
+                - 'git push origin #{BRANCH_GH_PAGES}'
+                command: /bin/bash
+                run_if: passed
+    parameters:
+      BRANCH_MAIN: main
+      BRANCH_GH_PAGES: gh-pages

@@ -1,0 +1,8 @@
+; tap2sna.py file for {{ game }}. Run
+;
+;   $ tap2sna.py @{{ machine_name }}.t2s
+;
+; to create a Z80 snapshot.
+
+{{ file_download }}
+{{ game.replace(' ', '') }}.z80
