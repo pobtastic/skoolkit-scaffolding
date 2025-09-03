@@ -20,7 +20,11 @@ Options:
   -w WIKI               Set the wiki page for the game.
   -y YEAR               Set the release year for the game (default: 1982).
 
-$ ./generate.py -f https://www.worldofspectrum.org//pub/sinclair/games/s/Sherlock.tzx.zip -m "Melbourne House" -mw "https://en.wikipedia.org/wiki/Krome_Studios_Melbourne" -w "https://en.wikipedia.org/wiki/Sherlock_(video_game)" -y 1984 Sherlock
+$ ./generate.py -f https://www.worldofspectrum.org//pub/sinclair/games/s/Sherlock.tzx.zip \
+    -m "Melbourne House" \
+    -mw "https://en.wikipedia.org/wiki/Krome_Studios_Melbourne" \
+    -w "https://en.wikipedia.org/wiki/Sherlock_(video_game)" \
+    -y 1984 Sherlock
 ```
 
 [1]: <https://skoolkit.ca/> "SkoolKit is a collection of utilities which can be used to disassemble ZX Spectrum games."
