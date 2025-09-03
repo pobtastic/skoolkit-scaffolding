@@ -3,6 +3,7 @@
 This is a small script that I use, which sets up a default/ basic "starter" structure for a [SkoolKit][1] disassembly.
 
 It is particularly specific for my own needs (for a start, it has my Google Tag ID in the template ... which I'll likely remove at a later date).
+If you're interested in using it, I suggest forking this repository and modifying it to meet your needs, deleting any unnecessary content (e.g. the GoCD pipelines).
 
 To use:
 ```shell
