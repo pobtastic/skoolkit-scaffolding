@@ -1,1 +1,26 @@
-# skoolkit-scaffolding
+# SkoolKit-Scaffolding
+
+This is a small script that I use, which sets up a default/ basic "starter" structure for a [SkoolKit][1] disassembly.
+
+It is particularly specific for my own needs (for a start, it has my Google Tag ID in the template ... which I'll likely remove at a later date).
+
+To use:
+```shell
+$ ./generate.py 
+usage: generate.py [options] GAME
+
+Creates a sample Skoolkit folder for a given game.
+
+Options:
+  -f FILE_DOWNLOAD      Set the file download link for the game.
+  -m MANUFACTURER       Set the name of the company who manufactured the game.
+  -mw MANUFACTURER_WIKI
+                        Set the wiki page of the company who manufactured the game.
+  -p POKE_DOWNLOAD      Set a poke file to be parsed.
+  -w WIKI               Set the wiki page for the game.
+  -y YEAR               Set the release year for the game (default: 1982).
+
+$ ./generate.py -f https://www.worldofspectrum.org//pub/sinclair/games/s/Sherlock.tzx.zip -m "Melbourne House" -mw "https://en.wikipedia.org/wiki/Krome_Studios_Melbourne" -w "https://en.wikipedia.org/wiki/Sherlock_(video_game)" -y 1984 Sherlock
+```
+
+[1]: <https://skoolkit.ca/> "SkoolKit is a collection of utilities which can be used to disassemble ZX Spectrum games."
