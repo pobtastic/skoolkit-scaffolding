@@ -1,4 +1,7 @@
+# Copyright {{ this_year }} {{ author }} ({{ email }})
 GAME={{ machine_name }}
-{% set files = [machine_name, 'analytics', 'bases', 'changelog', 'pokes'] %}SRCFILES=$(echo {{ machine_name }}.skool {{ "{" + files|join(",") + "}" }}.ref {dark,wide}.css)
-SKOOL2BINOPTS="-i {{ start_addr }}"
+{% set files = [machine_name, 'analytics', 'bases', 'changelog', 'pokes'] %}SRCFILES=$(echo {{ machine_name }}.skool {{ "{" + files|join(",") + "}" }}.ref COPYING)
+DECCONFIG="-D -a --ini ListRefs=2 -T dark -T wide"
+HEXCONFIG="-H -a --ini ListRefs=2 -T dark -T wide"
+SKOOL2BINOPTS="-i -S {{ start_addr }}"
 WAVCONVERT=""

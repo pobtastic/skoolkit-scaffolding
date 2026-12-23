@@ -1,4 +1,9 @@
+# Copyright {{ this_year }} {{ author }} ({{ email }})
 format_version: 3
+environments:
+  skoolkit:
+    pipelines:
+      - {{ machine_name }}-skoolkit-site
 pipelines:
   {{ machine_name }}-skoolkit-site:
     group: disassemblies
@@ -7,13 +12,13 @@ pipelines:
     display_order: -1
     materials:
       git:
-        git: git@github.com:pobtastic/disassemblies.git
+        git: git@github.com:{{ source_repo }}.git
         shallow_clone: false
         auto_update: true
         branch: main
         whitelist:
           - {{ machine_name }}.pipelines.gocd.yaml
-          - {{ machine_name }}/*
+          - {{ machine_name }}/**/*
     stages:
     - build-public:
         fetch_materials: true
@@ -27,7 +32,7 @@ pipelines:
             timeout: 0
             tabs:
               Preview: {{ machine_name }}/index.html
-            elastic_profile_id: "gocd-elastic-agent-skoolkit"
+            elastic_profile_id: "{{ elastic_profile }}"
             tasks:
             - exec:
                 working_directory: "{{ machine_name }}"
@@ -47,14 +52,14 @@ pipelines:
                 working_directory: "{{ machine_name }}"
                 arguments:
                 - -c
-                - 'rsync -av build/html/ /home/skoolkit'
+                - 'rsync -av build/html/ {{ deploy_path }}'
                 command: /bin/bash
                 run_if: passed
             - exec:
                 working_directory: "{{ machine_name }}"
                 arguments:
                 - -c
-                - 'curl -X BAN https://skoolkit.arcadegeek.co.uk/{{ machine_name }}'
+                - 'curl -X BAN {{ site_url }}/{{ machine_name }}'
                 command: /bin/bash
                 run_if: passed
             artifacts:
@@ -76,7 +81,7 @@ pipelines:
             - exec:
                 arguments:
                 - -c
-                - 'git clone --branch #{BRANCH_MAIN} git@github.com:pobtastic/{{ machine_name }}.git repo'
+                - 'git clone --branch #{BRANCH_MAIN} git@github.com:{{ github_user }}/{{ machine_name }}.git repo'
                 command: /bin/bash
                 run_if: passed
             - exec:
@@ -120,7 +125,7 @@ pipelines:
             - exec:
                 arguments:
                 - -c
-                - 'git clone --branch #{BRANCH_GH_PAGES} git@github.com:pobtastic/{{ machine_name }}.git gh-pages'
+                - 'git clone --branch #{BRANCH_GH_PAGES} git@github.com:{{ github_user }}/{{ machine_name }}.git gh-pages'
                 command: /bin/bash
                 run_if: passed
             - fetch:
@@ -162,6 +167,45 @@ pipelines:
                 arguments:
                 - -c
                 - 'git push origin #{BRANCH_GH_PAGES}'
+                command: /bin/bash
+                run_if: passed
+    - publish-release:
+        fetch_materials: true
+        keep_artifacts: false
+        clean_workspace: true
+        approval:
+          type: manual
+          allow_only_on_success: false
+        jobs:
+          publish-release:
+            timeout: 0
+            elastic_profile_id: "{{ elastic_profile }}"
+            tasks:
+            - exec:
+                arguments:
+                - -c
+                - 'cp -a "$SKOOLKIT_HOME" skoolkit'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "skoolkit"
+                arguments:
+                - -c
+                - '"$SKOOLKIT_HOME/tools/mkdtarball" ../{{ machine_name }}'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "skoolkit"
+                arguments:
+                - -c
+                - '"$SKOOLKIT_HOME/tools/check-links.py" dist/{{ machine_name }}-disassembly-*/html'
+                command: /bin/bash
+                run_if: passed
+            - exec:
+                working_directory: "skoolkit/dist"
+                arguments:
+                - -c
+                - 'version=$(grep ^Release= ../../{{ machine_name }}/sources/{{ machine_name }}.ref | awk "{print \$NF}") && gh release create "$version" "{{ machine_name }}-disassembly-$version.tar.xz" "{{ machine_name }}-disassembly-$version.zip" --repo {{ github_user }}/{{ machine_name }} --target #{BRANCH_MAIN} --title "{{ game | replace("'", "''") | replace('"', '\\"') }} disassembly $version" --notes "The HTML disassembly (decimal and hexadecimal), and the source files to build it."'
                 command: /bin/bash
                 run_if: passed
     parameters:

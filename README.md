@@ -2,10 +2,26 @@
 
 This is a small script that I use, which sets up a default/ basic "starter" structure for a [SkoolKit][1] disassembly.
 
-It is particularly specific for my own needs (for a start, it has my Google Tag ID in the template ... which I'll likely remove at a later date).
+It is particularly specific for my own needs (for a start, every page loads `assets/analytics.js` from the site set in the config file; remove that line from `generate-templates/analytics.ref` if you don't have one).
 If you're interested in using it, I suggest forking this repository and modifying it to meet your needs, deleting any unnecessary content (e.g. the GoCD pipelines).
 
-To use:
+## Setup
+
+Python 3.11 or later is needed, along with SkoolKit and these packages:
+```shell
+$ pip install art jinja2 requests
+```
+
+Copy the example config file, then fill in your own details:
+```shell
+$ cp config.example.toml config.toml
+```
+
+`config.toml` is ignored by git, so your details stay out of the repository. They do appear in the files which are generated for each game.
+
+## Usage
+
+Run this from the root of the repository:
 ```shell
 $ ./generate.py 
 usage: generate.py [options] GAME

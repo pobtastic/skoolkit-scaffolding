@@ -1,0 +1,16 @@
+# Copy this file to config.toml and fill in your own details.
+author = "Your Name"
+email = "you@example.com"
+# The site's name, then the company for copyright lines.
+organisation = "Your Site"
+company = "Your Company"
+company_url = "https://www.example.com/"
+# Where the disassemblies are published. Each game goes in its own folder.
+site_url = "https://skoolkit.example.com"
+# Each game is pushed to its own repository under this account.
+github_user = "your-github-name"
+# The repository which holds all of the disassemblies.
+source_repo = "your-github-name/disassemblies"
+# GoCD: the folder the site is copied to, and the elastic agent profile.
+deploy_path = "/home/skoolkit"
+elastic_profile = "your-elastic-agent-profile"

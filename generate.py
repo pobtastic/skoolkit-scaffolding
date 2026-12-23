@@ -1,22 +1,73 @@
 #!/usr/bin/env python3
+# Copyright 2026 Paul Maddern (paul@arcadegeek.co.uk)
 
 import argparse
 import art
 import os
 import re
 import requests
-import shutil
 import stat
 import sys
+import tomllib
 from datetime import date
 from functools import reduce
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from skoolkit import tap2sna, error, SkoolKitError
 
-ENV = Environment(loader=FileSystemLoader('generate-templates/'))
+CONFIG_FILE = 'config.toml'
+CONFIG_KEYS = (
+	'author',
+	'email',
+	'organisation',
+	'company',
+	'company_url',
+	'site_url',
+	'github_user',
+	'source_repo',
+	'deploy_path',
+	'elastic_profile',
+)
+
+ENV_OPTIONS = {
+	'loader': FileSystemLoader('generate-templates/'),
+	'keep_trailing_newline': True,
+	'undefined': StrictUndefined,
+}
+ENV = Environment(**ENV_OPTIONS)
+# analytics.ref and bases.ref use {{ and }} for SkoolKit's own templates, so
+# their placeholders are written as [[ name ]] instead.
+SKOOLKIT_ENV = Environment(
+	variable_start_string='[[',
+	variable_end_string=']]',
+	block_start_string='[%',
+	block_end_string='%]',
+	comment_start_string='[#',
+	comment_end_string='#]',
+	**ENV_OPTIONS
+)
+
+
+def load_config():
+	try:
+		with open(CONFIG_FILE, 'rb') as f:
+			config = tomllib.load(f)
+	except FileNotFoundError:
+		sys.exit(f'{CONFIG_FILE} not found: copy config.example.toml to {CONFIG_FILE} and fill it in')
+	except tomllib.TOMLDecodeError as e:
+		sys.exit(f'{CONFIG_FILE} is not valid: {e}')
+	missing = [key for key in CONFIG_KEYS if not config.get(key)]
+	if missing:
+		sys.exit(f'{CONFIG_FILE} has no value for: {", ".join(missing)}')
+	config['site_url'] = config['site_url'].rstrip('/')
+	config['this_year'] = date.today().year
+	return config
 
 
 def run(game, options):
+	config = load_config()
+	ENV.globals.update(config)
+	SKOOLKIT_ENV.globals.update(config)
+
 	art.tprint('Creating...')
 	art.tprint(game)
 
@@ -34,38 +85,36 @@ def run(game, options):
 	for dir in directories:
 		try:
 			os.mkdir(dir)
-		except OSError as error:
-			print(error)
+		except OSError as e:
+			print(e)
 
-	source = os.path.join('generate-templates', 'Makefile')
+	template = ENV.get_template('Makefile')
 	filename = os.path.join(game_dir, 'Makefile')
-	shutil.copyfile(source, filename)
-	print(f'... wrote {filename}')
-
-	for i in ['mkasm.py', 'mkhtml.py']:
-		source = os.path.join('generate-templates', i)
-		filename = os.path.join(game_dir, 'utils', i)
-		shutil.copyfile(source, filename)
-		print(f'... wrote {filename}')
-	template = ENV.get_template('skrunner.py')
-	filename = os.path.join(game_dir, 'utils', 'skrunner.py')
-	content = template.render(
-		game=game,
-		machine_name=machine_name
-	)
 	with open(filename, mode='w', encoding='utf-8') as message:
-		message.write(content)
+		message.write(template.render())
 		print(f'... wrote {filename}')
-	for i in ['mkasm.py', 'mkhtml.py', 'skrunner.py']:
+
+	for i in ['build-disassembly', 'mkasm.py', 'mkhtml.py', 'skrunner.py']:
+		template = ENV.get_template(i)
+		filename = os.path.join(game_dir, 'utils', i)
+		content = template.render(
+			game=game,
+			machine_name=machine_name
+		)
+		with open(filename, mode='w', encoding='utf-8') as message:
+			message.write(content)
+			print(f'... wrote {filename}')
+	for i in ['build-disassembly', 'mkasm.py', 'mkhtml.py', 'skrunner.py']:
 		filename = os.path.join(game_dir, 'utils', i)
 		st = os.stat(filename)
 		os.chmod(filename, st.st_mode | stat.S_IEXEC)
 
 	for i in ['analytics.ref', 'bases.ref', 'pokes.ref']:
-		source = os.path.join('generate-templates', i)
+		env = ENV if i == 'pokes.ref' else SKOOLKIT_ENV
 		filename = os.path.join(game_dir, 'sources', i)
-		shutil.copyfile(source, filename)
-		print(f'... wrote {filename}')
+		with open(filename, mode='w', encoding='utf-8') as message:
+			message.write(env.get_template(i).render())
+			print(f'... wrote {filename}')
 
 	if options.poke_download:
 		print()
@@ -106,6 +155,7 @@ def run(game, options):
 	template = ENV.get_template('game.pipelines.gocd.txt')
 	filename = os.path.join(current_directory, 'game.pipelines.gocd.yaml'.replace('game', machine_name))
 	content = template.render(
+		game=game,
 		machine_name=machine_name
 	)
 	with open(filename, mode='w', encoding='utf-8') as message:
@@ -132,7 +182,7 @@ def run(game, options):
 			with open(filename) as old_message:
 				t2s_old = old_message.readlines()
 			with open(filename, mode='w', encoding='utf-8') as message:
-				message.write(header + '\n\n')
+				message.write(header + '\n')
 				for line in t2s_old[:1] + [f'%s.z80\n\n' % game.replace(' ', '')] + t2s_old[1:]:
 					if line.startswith('--start'):
 						start_addr = int(re.search(r'\d+', line).group())
@@ -170,6 +220,16 @@ def run(game, options):
 			message.write(content)
 			print(f'... wrote {filename}')
 
+	template = ENV.get_template('COPYING')
+	filename = os.path.join(game_dir, 'sources', 'COPYING')
+	html_writer = f'{machine_name}.py'
+	if not os.path.exists(os.path.join(game_dir, 'sources', html_writer)):
+		html_writer = ''
+	content = template.render(html_writer=html_writer)
+	with open(filename, mode='w', encoding='utf-8') as message:
+		message.write(content)
+		print(f'... wrote {filename}')
+
 	for i in ['changelog.ref', 'game.ref', 'game.ctl']:
 		template = ENV.get_template(i)
 		filename = os.path.join(game_dir, 'sources', i.replace('game', machine_name))
@@ -195,7 +255,7 @@ def run(game, options):
 
 	print()
 	print('To build use:')
-	print(f'sna2skool.py -H -c sources/%s.ctl %s.z80 > sources/%s.skool && HTML_OPTS="-T dark -T wide -toOa" make html' % (machine_name, game.replace(' ', ''), machine_name))
+	print(f'sna2skool.py -H --ini ListRefs=2 -c sources/%s.ctl %s.z80 > sources/%s.skool && HTML_OPTS="-T dark -T wide -toOa" make html' % (machine_name, game.replace(' ', ''), machine_name))
 
 
 ###############################################################################
