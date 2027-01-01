@@ -25,8 +25,26 @@ OgImage={{ site_url }}/{{ machine_name }}/images/logo.png
 LinkInternalOperands=1
 AddressAnchor={address#IF({base}==16)(:04x)}
 
-[PageHeaders]
+[Titles+]
+Asm-g=Game Status Buffer entry at {entry[address]}
+GameStatusBuffer=Game Status Buffer
+GraphicGlitches=Graphic Glitches
+MemoryMap=Memory Map
+UnusedMap=Unused Addresses
+
+[PageHeaders+]
+Asm-g=Game Status Buffer
 GameIndex=The complete<>RAM disassembly (work in progress)
+
+[Index:DataTables:Data Tables And Buffers]
+GameStatusBuffer
+
+[Index:MemoryMaps:Memory Maps]
+MemoryMap
+RoutinesMap
+DataMap
+MessagesMap
+UnusedMap
 
 [Expand]
 ; Header logo. publish.ref calls #LOGO1,1(logo-hex) and #LOGO0,1(logo-dec).
