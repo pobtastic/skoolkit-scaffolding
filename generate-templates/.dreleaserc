@@ -3,5 +3,7 @@ GAME={{ machine_name }}
 {% set files = [machine_name, 'analytics', 'bases', 'changelog', 'pokes'] %}SRCFILES=$(echo {{ machine_name }}.skool {{ "{" + files|join(",") + "}" }}.ref COPYING)
 DECCONFIG="-D -a --ini ListRefs=2 -T dark -T wide"
 HEXCONFIG="-H -a --ini ListRefs=2 -T dark -T wide"
-SKOOL2BINOPTS="-i -S {{ start_addr }}"
+SKOOL2BINOPTS="-i -S 23296"
+BIN2SNAOPTS="-s {{ start_addr }}"
+BIN2TAPOPTS="-s {{ start_addr }}"
 WAVCONVERT=""

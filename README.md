@@ -19,6 +19,8 @@ $ cp config.example.toml config.toml
 
 `config.toml` is ignored by git, so your details stay out of the repository. They do appear in the files which are generated for each game.
 
+If you use the GoCD pipelines, set `SKOOLKIT_ARCHIVE` on the agent as well as `SKOOLKIT_HOME`. It's the folder where the release stage puts a copy of the SkoolKit release it builds with.
+
 ## Usage
 
 Run this from the root of the repository:
