@@ -77,6 +77,7 @@ pipelines:
         jobs:
           push-repo:
             timeout: 0
+            elastic_profile_id: "{{ elastic_profile }}"
             tasks:
             - exec:
                 arguments:
@@ -87,7 +88,7 @@ pipelines:
             - exec:
                 arguments:
                 - -c
-                - 'cp -a {{ machine_name }}/. repo'
+                - 'rsync -a --delete --filter="P /.git" --filter="P /LICENSE" --filter="P /.gitignore" {{ machine_name }}/ repo/'
                 command: /bin/bash
                 run_if: passed
             - exec:
@@ -121,6 +122,7 @@ pipelines:
         jobs:
           push-ghpages:
             timeout: 0
+            elastic_profile_id: "{{ elastic_profile }}"
             tasks:
             - exec:
                 arguments:
@@ -138,7 +140,7 @@ pipelines:
             - exec:
                 arguments:
                 - -c
-                - 'cp -a {{ machine_name }}/. gh-pages'
+                - 'rsync -a --delete --filter="P /.git" {{ machine_name }}/ gh-pages/'
                 command: /bin/bash
                 run_if: passed
             - exec:

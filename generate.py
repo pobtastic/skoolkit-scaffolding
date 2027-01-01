@@ -94,9 +94,16 @@ def run(game, options):
 		message.write(template.render())
 		print(f'... wrote {filename}')
 
-	for i in ['build-disassembly', 'mkasm.py', 'mkhtml.py', 'skrunner.py']:
+	utils = {
+		'build-disassembly': 'build-disassembly',
+		'mkasm.py': 'mkasm.py',
+		'mkhtml.py': 'mkhtml.py',
+		'release': f'{machine_name}release',
+		'skrunner.py': 'skrunner.py',
+	}
+	for i, name in utils.items():
 		template = ENV.get_template(i)
-		filename = os.path.join(game_dir, 'utils', i)
+		filename = os.path.join(game_dir, 'utils', name)
 		content = template.render(
 			game=game,
 			machine_name=machine_name
@@ -104,8 +111,8 @@ def run(game, options):
 		with open(filename, mode='w', encoding='utf-8') as message:
 			message.write(content)
 			print(f'... wrote {filename}')
-	for i in ['build-disassembly', 'mkasm.py', 'mkhtml.py', 'skrunner.py']:
-		filename = os.path.join(game_dir, 'utils', i)
+	for name in utils.values():
+		filename = os.path.join(game_dir, 'utils', name)
 		st = os.stat(filename)
 		os.chmod(filename, st.st_mode | stat.S_IEXEC)
 
