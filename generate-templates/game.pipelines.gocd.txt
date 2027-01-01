@@ -59,7 +59,7 @@ pipelines:
                 working_directory: "{{ machine_name }}"
                 arguments:
                 - -c
-                - 'curl -X BAN {{ site_url }}/{{ machine_name }}'
+                - 'curl --silent --show-error --fail-with-body -X BAN {{ site_url }}/{{ machine_name }}'
                 command: /bin/bash
                 run_if: passed
             artifacts:
@@ -186,28 +186,20 @@ pipelines:
             - exec:
                 arguments:
                 - -c
-                - 'cp -a "$SKOOLKIT_HOME" skoolkit'
+                - 'set -eo pipefail; version=$(git -C "$SKOOLKIT_HOME" describe --tags --abbrev=0); mkdir -p "$SKOOLKIT_ARCHIVE"; git -C "$SKOOLKIT_HOME" archive --prefix="skoolkit-$version/" "$version" | xz > "$SKOOLKIT_ARCHIVE/skoolkit-$version.tar.xz"'
                 command: /bin/bash
                 run_if: passed
             - exec:
-                working_directory: "skoolkit"
                 arguments:
                 - -c
-                - '"$SKOOLKIT_HOME/tools/mkdtarball" ../{{ machine_name }}'
+                - 'set -o pipefail; {{ machine_name }}/utils/{{ machine_name }}release tarzip 2>&1 | tee release.log && exit; for log in $(sed -n "s/.*FAILED (.*see \([^ )]*\)).*/\1/p" release.log); do echo "== $log"; cat "$log"; done; exit 1'
                 command: /bin/bash
                 run_if: passed
             - exec:
-                working_directory: "skoolkit"
+                working_directory: "{{ machine_name }}/dist"
                 arguments:
                 - -c
-                - '"$SKOOLKIT_HOME/tools/check-links.py" dist/{{ machine_name }}-disassembly-*/html'
-                command: /bin/bash
-                run_if: passed
-            - exec:
-                working_directory: "skoolkit/dist"
-                arguments:
-                - -c
-                - 'version=$(grep ^Release= ../../{{ machine_name }}/sources/{{ machine_name }}.ref | awk "{print \$NF}") && gh release create "$version" "{{ machine_name }}-disassembly-$version.tar.xz" "{{ machine_name }}-disassembly-$version.zip" --repo {{ github_user }}/{{ machine_name }} --target #{BRANCH_MAIN} --title "{{ game | replace("'", "''") | replace('"', '\\"') }} disassembly $version" --notes "The HTML disassembly (decimal and hexadecimal), and the source files to build it."'
+                - 'version=$(grep ^Release= ../sources/{{ machine_name }}.ref | awk "{print \$NF}") && gh release create "$version" "{{ machine_name }}-disassembly-$version.tar.xz" "{{ machine_name }}-disassembly-$version.zip" --repo {{ github_user }}/{{ machine_name }} --target #{BRANCH_MAIN} --title "{{ game | replace("'", "''") | replace('"', '\\"') }} disassembly $version" --notes "The HTML disassembly (decimal and hexadecimal), and the source files to build it."'
                 command: /bin/bash
                 run_if: passed
     parameters:
